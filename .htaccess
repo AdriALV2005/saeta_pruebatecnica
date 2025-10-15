@@ -1,0 +1,21 @@
+RewriteEngine On
+
+# Redirigir todas las solicitudes al index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+# Configurar headers para CORS
+Header always set Access-Control-Allow-Origin "*"
+Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
+
+# Configurar límite de subida de archivos
+php_value upload_max_filesize 2M
+php_value post_max_size 2M
+php_value max_execution_time 300
+php_value memory_limit 256M
+
+# Configurar tipos MIME
+AddType application/pdf .pdf
+AddType application/vnd.openxmlformats-officedocument.wordprocessingml.document .docx

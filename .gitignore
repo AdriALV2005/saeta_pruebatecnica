@@ -1,0 +1,30 @@
+# Archivos de configuración sensibles
+.env
+.env.local
+.env.production
+
+# Directorio de almacenamiento (excepto estructura)
+/storage/documents/*
+!/storage/documents/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Archivos temporales
+*.tmp
+*.temp
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archivos de PHP
+*.php~
+*.php.bak
