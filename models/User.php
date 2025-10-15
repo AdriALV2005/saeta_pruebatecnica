@@ -1,8 +1,4 @@
 <?php
-/**
- * Modelo para manejo de usuarios
- */
-
 class User {
     private $db;
     

@@ -1,8 +1,4 @@
 <?php
-/**
- * Helper para manejo de tokens JWT
- */
-
 class JWT {
     
     public static function encode($payload) {

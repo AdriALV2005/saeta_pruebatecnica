@@ -1,8 +1,4 @@
 <?php
-/**
- * Helper para validaciones de datos
- */
-
 class Validator {
     
     public static function validateRequired($data, $fields) {
@@ -32,12 +28,10 @@ class Validator {
             return $errors;
         }
         
-        // Validar tamaño
         if ($maxSize > 0 && $file['size'] > $maxSize) {
             $errors['size'] = "El archivo excede el tamaño máximo permitido (" . self::formatBytes($maxSize) . ")";
         }
         
-        // Validar tipo de archivo
         if (!empty($allowedTypes)) {
             $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             if (!in_array($extension, $allowedTypes)) {
@@ -45,7 +39,6 @@ class Validator {
             }
         }
         
-        // Validar tipo MIME (sin fileinfo)
         $allowedMimeTypes = MIME_TYPES;
         $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         if (!isset($allowedMimeTypes[$extension])) {

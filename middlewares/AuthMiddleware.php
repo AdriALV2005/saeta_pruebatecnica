@@ -1,7 +1,4 @@
 <?php
-/**
- * Middleware para verificación de autenticación JWT
- */
 
 class AuthMiddleware {
     private $userModel;
@@ -15,13 +12,11 @@ class AuthMiddleware {
             $token = JWT::getTokenFromHeader();
             $payload = JWT::decode($token);
             
-            // Verificar que el usuario aún existe
             $user = $this->userModel->findById($payload['user_id']);
             if (!$user) {
                 Response::unauthorized('Usuario no encontrado');
             }
             
-            // Agregar información del usuario al contexto global
             $_REQUEST['auth_user'] = $user;
             $_REQUEST['auth_payload'] = $payload;
             

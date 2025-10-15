@@ -1,8 +1,4 @@
 <?php
-/**
- * Controlador para manejo de documentos
- */
-
 class DocumentController {
     private $documentModel;
     private $userModel;
@@ -20,7 +16,6 @@ class DocumentController {
         try {
             $documents = $this->documentModel->getAll();
             
-            // Formatear datos para respuesta
             $formattedDocuments = array_map(function($doc) {
                 return [
                     'id' => (int)$doc['id'],
@@ -49,12 +44,10 @@ class DocumentController {
         }
         
         try {
-            // Verificar que se envió un archivo
             if (!isset($_FILES['document']) || $_FILES['document']['error'] !== UPLOAD_ERR_OK) {
                 Response::error('No se proporcionó un archivo válido');
             }
             
-            // Validar archivo
             $uploadConfig = UPLOAD_CONFIG;
             $fileErrors = Validator::validateFile(
                 $_FILES['document'], 
@@ -66,7 +59,6 @@ class DocumentController {
                 Response::validationError($fileErrors);
             }
             
-            // Validar campos requeridos
             $requiredFields = ['nombre', 'autor', 'area', 'empresa'];
             $errors = Validator::validateRequired($_POST, $requiredFields);
             
@@ -74,25 +66,20 @@ class DocumentController {
                 Response::validationError($errors);
             }
             
-            // Sanitizar datos
             $data = Validator::sanitizeArray($_POST);
             
-            // Obtener información del archivo
             $file = $_FILES['document'];
             $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             $fileName = uniqid() . '_' . time() . '.' . $extension;
             $filePath = $uploadConfig['storage_path'] . '/' . $fileName;
             
-            // Mover archivo al directorio de almacenamiento
             if (!move_uploaded_file($file['tmp_name'], $filePath)) {
                 Response::error('Error al guardar el archivo en el servidor');
             }
             
-            // Obtener usuario del token
             $token = JWT::getTokenFromHeader();
             $payload = JWT::decode($token);
             
-            // Preparar datos para la base de datos
             $documentData = [
                 'nombre' => $data['nombre'],
                 'autor' => $data['autor'],
@@ -105,10 +92,8 @@ class DocumentController {
                 'uploaded_by' => $payload['user_id']
             ];
             
-            // Guardar en base de datos
             $documentId = $this->documentModel->create($documentData);
             
-            // Obtener documento creado
             $document = $this->documentModel->findById($documentId);
             
             Response::success([
@@ -175,13 +160,11 @@ class DocumentController {
                 Response::error('El archivo no existe en el servidor');
             }
             
-            // Configurar headers para descarga
             header('Content-Type: application/octet-stream');
             header('Content-Disposition: attachment; filename="' . $document['file_name'] . '"');
             header('Content-Length: ' . filesize($document['file_path']));
             header('Cache-Control: no-cache, must-revalidate');
             
-            // Leer y enviar archivo
             readfile($document['file_path']);
             exit();
             
@@ -196,7 +179,6 @@ class DocumentController {
         }
         
         try {
-            // Verificar que el documento existe
             $document = $this->documentModel->findById($id);
             if (!$document) {
                 Response::notFound('Documento no encontrado');
@@ -206,11 +188,9 @@ class DocumentController {
             $data = [];
             $fileData = null;
             
-            // Parsear multipart/form-data en PUT
             $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
             
             if (strpos($contentType, 'multipart/form-data') !== false) {
-                // Obtener el boundary
                 preg_match('/boundary=(.*)$/', $contentType, $matches);
                 if (!isset($matches[1])) {
                     Response::error('Boundary no encontrado en Content-Type', HTTP_STATUS['BAD_REQUEST']);
@@ -219,17 +199,14 @@ class DocumentController {
                 $boundary = $matches[1];
                 $rawData = file_get_contents('php://input');
                 
-                // Dividir por boundary
                 $parts = array_slice(explode('--' . $boundary, $rawData), 1, -1);
                 
                 foreach ($parts as $part) {
-                    // Separar headers del contenido
                     if (empty(trim($part))) continue;
                     
                     list($rawHeaders, $content) = explode("\r\n\r\n", $part, 2);
-                    $content = substr($content, 0, -2); // Remover \r\n final
+                    $content = substr($content, 0, -2); 
                     
-                    // Parsear Content-Disposition header
                     preg_match('/Content-Disposition: form-data; name="([^"]+)"(?:; filename="([^"]+)")?/', $rawHeaders, $matches);
                     
                     if (!isset($matches[1])) continue;
@@ -237,28 +214,23 @@ class DocumentController {
                     $fieldName = $matches[1];
                     $fileName = isset($matches[2]) ? $matches[2] : null;
                     
-                    // Si es un archivo
                     if ($fileName) {
-                        // Extraer Content-Type del archivo
                         preg_match('/Content-Type: (.+)/', $rawHeaders, $typeMatches);
                         $mimeType = isset($typeMatches[1]) ? trim($typeMatches[1]) : 'application/octet-stream';
                         
                         $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
                         
-                        // Validar extensión
                         if (!in_array($extension, $uploadConfig['allowed_extensions'])) {
                             Response::error('Tipo de archivo no permitido. Solo se permiten: ' . 
                                 implode(', ', $uploadConfig['allowed_extensions']));
                         }
                         
-                        // Validar tamaño
                         $fileSize = strlen($content);
                         if ($fileSize > $uploadConfig['max_size']) {
                             Response::error('El archivo excede el tamaño máximo permitido de ' . 
                                 ($uploadConfig['max_size'] / 1024 / 1024) . ' MB');
                         }
                         
-                        // Guardar información del archivo
                         $fileData = [
                             'content' => $content,
                             'original_name' => $fileName,
@@ -267,12 +239,10 @@ class DocumentController {
                             'mime_type' => $mimeType
                         ];
                     } else {
-                        // Es un campo de texto
                         $data[$fieldName] = $content;
                     }
                 }
             } 
-            // Si es JSON (solo metadatos)
             elseif (strpos($contentType, 'application/json') !== false) {
                 $input = file_get_contents('php://input');
                 $jsonData = json_decode($input, true);
@@ -288,36 +258,28 @@ class DocumentController {
                     HTTP_STATUS['BAD_REQUEST']);
             }
             
-            // Sanitizar datos
             $data = Validator::sanitizeArray($data);
             
-            // Si se envió un archivo nuevo
             if ($fileData) {
-                // Eliminar archivo anterior
                 if (file_exists($document['file_path'])) {
                     unlink($document['file_path']);
                 }
                 
-                // Generar nombre único para el nuevo archivo
                 $newFileName = uniqid() . '_' . time() . '.' . $fileData['extension'];
                 $newFilePath = $uploadConfig['storage_path'] . '/' . $newFileName;
                 
-                // Guardar el archivo en el servidor
                 if (file_put_contents($newFilePath, $fileData['content']) === false) {
                     Response::error('Error al guardar el archivo en el servidor');
                 }
                 
-                // Actualizar datos del archivo
                 $data['file_name'] = $newFileName;
                 $data['file_path'] = $newFilePath;
                 $data['file_size'] = $fileData['size'];
                 $data['file_type'] = $fileData['extension'];
             }
             
-            // Actualizar metadatos (la fecha de actualización se registra automáticamente en el modelo)
             $this->documentModel->update($id, $data);
             
-            // Obtener documento actualizado
             $updatedDocument = $this->documentModel->findById($id);
             
             Response::success([

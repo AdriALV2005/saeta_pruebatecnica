@@ -1,8 +1,4 @@
 <?php
-/**
- * Helper para manejo de respuestas HTTP en formato JSON
- */
-
 class Response {
     
     public static function success($data = null, $message = 'Operación exitosa', $statusCode = 200) {

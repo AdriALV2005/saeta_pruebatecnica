@@ -1,7 +1,4 @@
 <?php
-/**
- * Controlador para manejo de autenticación
- */
 
 class AuthController {
     private $userModel;
@@ -15,37 +12,31 @@ class AuthController {
             Response::methodNotAllowed();
         }
         
-        // Obtener datos del cuerpo de la petición
         $input = json_decode(file_get_contents('php://input'), true);
         
         if (!$input) {
             Response::error('Datos JSON inválidos');
         }
         
-        // Validar campos requeridos
         $errors = Validator::validateRequired($input, ['username', 'password']);
         if (!empty($errors)) {
             Response::validationError($errors);
         }
         
-        // Sanitizar datos
         $username = Validator::sanitizeString($input['username']);
         $password = $input['password'];
         
         try {
-            // Buscar usuario
             $user = $this->userModel->findByUsername($username);
             
             if (!$user) {
                 Response::unauthorized('Credenciales inválidas');
             }
             
-            // Verificar contraseña
             if (!$this->userModel->verifyPassword($password, $user['password'])) {
                 Response::unauthorized('Credenciales inválidas');
             }
             
-            // Generar token JWT
             $payload = [
                 'user_id' => $user['id'],
                 'username' => $user['username'],
@@ -86,7 +77,6 @@ class AuthController {
         $data = Validator::sanitizeArray($input);
         
         try {
-            // Verificar si el usuario ya existe
             if ($this->userModel->findByUsername($data['username'])) {
                 Response::validationError(['username' => 'El nombre de usuario ya existe']);
             }
@@ -95,7 +85,6 @@ class AuthController {
                 Response::validationError(['email' => 'El email ya está registrado']);
             }
             
-            // Crear usuario
             $userId = $this->userModel->create([
                 'username' => $data['username'],
                 'email' => $data['email'],
@@ -117,7 +106,6 @@ class AuthController {
             $token = JWT::getTokenFromHeader();
             $payload = JWT::decode($token);
             
-            // Verificar que el usuario aún existe
             $user = $this->userModel->findById($payload['user_id']);
             if (!$user) {
                 Response::unauthorized('Usuario no encontrado');

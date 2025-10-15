@@ -1,7 +1,4 @@
 <?php
-/**
- * Clase para manejo de conexión a PostgreSQL
- */
 
 class Database {
     private $connection;

@@ -1,8 +1,4 @@
 <?php
-/**
- * Modelo para manejo de documentos
- */
-
 class Document {
     private $db;
     
@@ -77,7 +73,6 @@ class Document {
             $params['file_type'] = $data['file_type'];
         }
         
-        // Agregar updated_at siempre
         $fields[] = 'updated_at = CURRENT_TIMESTAMP';
         
         $sql = "UPDATE documents SET " . implode(', ', $fields) . " WHERE id = :id";
